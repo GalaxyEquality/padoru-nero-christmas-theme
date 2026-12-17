@@ -370,7 +370,7 @@ function blockStrip(points, key, kind, timeout) {
     const when = p.ts || p.timestamp;
     const title = (when ? new Date(when).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " · " : "") +
       (kind === "loss" ? v + "%" : Math.round(v) + "ms");
-    return '<span class="blk" data-tip="' + title + '" style="background:' + color + '"></span>';
+    return '<span class="blk" data-tip="' + title + '" style="background:' + color + ';color:' + color + '"></span>';
   }).join("") + "</div>";
 }
 function sparkline(s) {
@@ -488,12 +488,19 @@ $("#cards").addEventListener("mouseover", e => {
 });
 $("#cards").addEventListener("mouseout", e => {
   const blk = e.target.closest(".blk[data-tip]");
-  if (!blk) return;
-  const next = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".blk[data-tip]");
-  if (next && next.closest(".net-box") === blk.closest(".net-box")) return;
-  const box = blk.closest(".net-box");
-  const tip = box && box.querySelector(".net-tip");
-  if (tip) tip.classList.remove("show");
+  if (blk) {
+    const next = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".blk[data-tip]");
+    if (!next || next.closest(".net-box") !== blk.closest(".net-box")) {
+      const box = blk.closest(".net-box");
+      const tip = box && box.querySelector(".net-tip");
+      if (tip) tip.classList.remove("show");
+    }
+  }
+  const box = e.target.closest(".net-box");
+  if (box && (!e.relatedTarget || !box.contains(e.relatedTarget)) && state.pendingRender) {
+    state.pendingRender = false;
+    if (state.route.name === "home") renderHome();
+  }
 });
 
 /* ---------- rendering: detail ---------- */
@@ -697,7 +704,10 @@ function scheduleRender() { // at most 1 render / second from WS pushes
   if (state.renderTimer) return;
   state.renderTimer = setTimeout(() => {
     state.renderTimer = null;
-    if (state.route.name === "home") renderHome(); else renderDetail();
+    if (state.route.name === "home") {
+      if ($("#cards .net-box:hover")) { state.pendingRender = true; renderStats(); return; }
+      renderHome();
+    } else renderDetail();
   }, 1000);
 }
 

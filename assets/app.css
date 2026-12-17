@@ -341,20 +341,32 @@ body.light .toolbar select option{background:#ffffff; color:#1f3028}
 .net-timeout{color:#ff6b6b}
 body.light .net-timeout{color:#d92b3a}
 .net-strips{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-.blk-strip{display:flex; gap:2px; align-items:center}
-.blk{flex:1; height:7px; border-radius:2px; min-width:0; transition:filter .12s ease, box-shadow .12s ease}
-.blk[data-tip]:hover{filter:brightness(1.24); box-shadow:0 0 0 1px rgba(255,255,255,.65)}
-body.light .blk[data-tip]:hover{filter:brightness(1.12); box-shadow:0 0 0 1px rgba(20,48,36,.45)}
+.blk-strip{display:flex; gap:2px; align-items:center; padding:4px 0; margin:-4px 0}
+.blk{
+  position:relative; flex:1; height:8px; border-radius:2.5px; min-width:0;
+  transform-origin:center bottom;
+  transition:transform .16s cubic-bezier(.34,1.56,.64,1), filter .14s ease, box-shadow .14s ease;
+}
+.blk[data-tip]:hover{
+  transform:scaleY(1.75) scaleX(1.18); z-index:2;
+  filter:brightness(1.22);
+  box-shadow:0 0 8px currentColor, 0 0 0 1px rgba(255,255,255,.72);
+}
+body.light .blk[data-tip]:hover{
+  filter:brightness(1.08);
+  box-shadow:0 0 8px currentColor, 0 0 0 1px rgba(20,48,36,.38);
+}
 .blk-empty{background:var(--blk-empty-bg); border:1px dashed var(--blk-empty-line); height:5px}
 .net-tip{
   position:absolute; left:0; top:0; z-index:6; pointer-events:none;
   background:var(--surface-strong); color:var(--card-text);
   border:1px solid var(--line-strong); border-radius:8px;
-  padding:4px 8px; font-size:11px; font-weight:700; white-space:nowrap;
-  box-shadow:0 6px 16px rgba(0,0,0,.32);
-  opacity:0; transition:opacity .1s ease;
+  padding:4px 9px; font-size:11px; font-weight:700; white-space:nowrap;
+  box-shadow:0 8px 20px rgba(0,0,0,.34);
+  opacity:0; transform:translateY(4px) scale(.94);
+  transition:opacity .12s ease, transform .16s cubic-bezier(.34,1.56,.64,1);
 }
-.net-tip.show{opacity:1}
+.net-tip.show{opacity:1; transform:translateY(0) scale(1)}
 
 .ping-row{display:flex; flex-wrap:wrap; gap:6px 12px; font-size:12px; color:var(--muted); margin-top:12px; padding-top:10px; border-top:1px dashed var(--line)}
 .ping-row b{color:var(--card-text)}
