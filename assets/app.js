@@ -248,18 +248,30 @@ function applySnow() {
   if (on && !snowRunning) { snowRunning = true; sizeSnow(); requestAnimationFrame(snowLoop); }
   if (!on) snowRunning = false;
 }
-addEventListener("resize", () => { if (snowRunning) sizeSnow(); drawCharts(); });
-(function makeLights() {
-  const colors = ["#ffd166", "#ff6b6b", "#74c0fc", "#ffa8c5", "#8ce99a"];
-  const box = $("#lights"); let html = "";
-  const n = Math.max(18, Math.floor(innerWidth / 52));
+function makeLights() {
+  const colors = ["#ffd452", "#ff6b7a", "#74c0fc", "#ffb3c6", "#6ee7a0"];
+  const box = $("#lights");
+  const w = Math.max(360, innerWidth);
+  const n = Math.max(14, Math.floor(w / 62));
+  const step = w / n;
+  let path = "M 0 2";
+  let bulbs = "";
   for (let i = 0; i < n; i++) {
+    const x1 = i * step, x2 = (i + 1) * step, xm = (x1 + x2) / 2;
+    const sag = 13 + (i % 2 ? 3 : 0);
+    path += " Q " + xm.toFixed(1) + " " + sag + " " + x2.toFixed(1) + " 2";
     const c = colors[i % colors.length];
-    html += '<span style="left:' + (i * 100 / n + .6) + '%;background:' + c +
-      ';box-shadow:0 0 12px 3px ' + c + ';animation-delay:' + (i * .17 % 1.6) + 's"></span>';
+    const bx = (xm / w * 100).toFixed(2);
+    const by = Math.round(sag * 0.56 + 1);
+    bulbs += '<span class="bulb-node" style="left:' + bx + '%;top:' + by + 'px;background:' + c +
+      ';box-shadow:0 0 11px 2px ' + c + ';animation-delay:' + ((i * .21) % 1.8).toFixed(2) + 's"></span>';
   }
-  box.innerHTML = html;
-})();
+  const wireColor = document.body.classList.contains("light") ? "rgba(42,68,52,.42)" : "rgba(220,240,228,.28)";
+  box.innerHTML = '<svg class="lights-wire" viewBox="0 0 ' + w + ' 26" preserveAspectRatio="none">' +
+    '<path d="' + path + '" fill="none" stroke="' + wireColor + '" stroke-width="1.6"/></svg>' + bulbs;
+}
+addEventListener("resize", () => { if (snowRunning) sizeSnow(); makeLights(); drawCharts(); });
+makeLights();
 
 /* ---------- nero easter egg ---------- */
 let neroSpinning = !reducedMotion;
@@ -267,13 +279,14 @@ function applyNero() {
   $("#neroImg").src = neroSpinning ? "assets/nero-spin.gif" : "assets/nero-front.webp";
 }
 const BUBBLES = ["Padoru Padoru!", "圣诞快乐！🎄", "服务器都乖乖的吗？", "哼哼，余的圣诞树最漂亮！", "雪花飘飘~ ❄"];
-let bubbleIdx = 0;
+let bubbleIdx = 0, bubbleTimer = null;
 $("#neroBtn").addEventListener("click", () => {
   neroSpinning = !neroSpinning; applyNero();
   const b = $("#neroBubble");
   b.textContent = BUBBLES[bubbleIdx++ % BUBBLES.length];
   b.classList.add("show");
-  setTimeout(() => b.classList.remove("show"), 2200);
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => b.classList.remove("show"), 2200);
 });
 if (reducedMotion) applyNero();
 
@@ -282,6 +295,9 @@ function applyColorMode(mode) {
   document.body.classList.toggle("light", mode === "light");
   $("#themeToggle").textContent = mode === "light" ? t("dark") : t("light");
   localStorage.setItem("nero_color", mode);
+  makeLights();
+  if (state.route.name === "home" && state.servers.length) renderHome();
+  else drawCharts();
 }
 $("#themeToggle").addEventListener("click", () =>
   applyColorMode(document.body.classList.contains("light") ? "dark" : "light"));
@@ -315,9 +331,9 @@ function renderStats() {
   $("#stats").innerHTML =
     '<div class="stat"><b>' + total + '</b><i>🎁 ' + t("total") + '</i></div>' +
     '<div class="stat"><b><span class="dot" style="background:#2fbf71;box-shadow:0 0 8px #2fbf71"></span>' + online + '</b><i>' + t("online") + '</i></div>' +
-    '<div class="stat"><b><span class="dot" style="background:#e03131"></span>' + offline + '</b><i>' + t("offline") + '</i></div>' +
-    '<div class="stat"><b>↓ ' + fmtSpeed(st.globalSpeedIn) + '</b><i>' + t("down") + '</i></div>' +
-    '<div class="stat"><b>↑ ' + fmtSpeed(st.globalSpeedOut) + '</b><i>' + t("up") + '</i></div>';
+    '<div class="stat"><b><span class="dot" style="background:#e03546"></span>' + offline + '</b><i>' + t("offline") + '</i></div>' +
+    '<div class="stat"><b><span class="speed-arrow">↓</span>' + fmtSpeed(st.globalSpeedIn) + '</b><i>' + t("down") + '</i></div>' +
+    '<div class="stat"><b><span class="speed-arrow">↑</span>' + fmtSpeed(st.globalSpeedOut) + '</b><i>' + t("up") + '</i></div>';
 }
 function meter(label, used, total, text) {
   const p = pct(used, total);
@@ -327,10 +343,19 @@ function meter(label, used, total, text) {
     '"><i style="width:' + p.toFixed(1) + '%"></i></div></div>';
 }
 function latColor(v) {
-  return v === null ? "#e03131" : v < 80 ? "#2b8a3e" : v < 160 ? "#1971c2" : v < 300 ? "#e8590c" : "#e03131";
+  const light = document.body.classList.contains("light");
+  if (v === null) return light ? "#d92b3a" : "#ff6b7a";
+  if (v < 80) return light ? "#1f8a4c" : "#40c074";
+  if (v < 160) return light ? "#1971c2" : "#5cb3ff";
+  if (v < 300) return light ? "#d97706" : "#f5b921";
+  return light ? "#d92b3a" : "#ff6b7a";
 }
 function lossColor(v) {
-  return v === null ? "#e03131" : v === 0 ? "#2b8a3e" : v < 10 ? "#e8590c" : "#e03131";
+  const light = document.body.classList.contains("light");
+  if (v === null) return light ? "#d92b3a" : "#ff6b7a";
+  if (v === 0) return light ? "#1f8a4c" : "#40c074";
+  if (v < 10) return light ? "#d97706" : "#f5b921";
+  return light ? "#d92b3a" : "#ff6b7a";
 }
 function blockStrip(points, key, kind, timeout) {
   const last = points.slice(-20);
@@ -338,7 +363,7 @@ function blockStrip(points, key, kind, timeout) {
   return '<div class="blk-strip">' + cells.map(p => {
     const v = p && typeof p[key] === "number" ? p[key] : null;
     if (v === null) {
-      if (kind === "loss" && timeout) return '<span class="blk" style="background:#e03131"></span>';
+      if (kind === "loss" && timeout) return '<span class="blk" style="background:' + lossColor(null) + '"></span>';
       return '<span class="blk blk-empty"></span>';
     }
     const color = kind === "loss" ? lossColor(v) : latColor(v);
@@ -400,15 +425,18 @@ function cardHTML(s) {
   ];
   if (price) kv.push(["💰", esc(price)]);
   if (expire) kv.push(["📅 " + t("expire"), esc(expire)]);
+  const sp = sparkline(s);
+  const netHtml = sp ? sp : pingRow(s);
   return '<article class="card' + (on ? "" : " offline") + '" data-id="' + esc(s.id) + '" tabindex="0" role="button">' +
     '<div class="card-head">' + flag + '<div class="card-name">' + esc(s.name || s.id) + "</div>" +
     '<span class="status ' + (on ? "on" : "off") + '"><span class="bulb"></span>' + (on ? t("online") : t("offline")) + "</span></div>" +
     '<div class="card-meta"><span>' + meta + "</span>" + tags + "</div>" +
+    '<div class="card-body' + (sp ? "" : " no-net") + '"><div class="card-primary">' +
     meter("CPU", num(s.cpu), 100, num(s.cpu).toFixed(1) + "%" + (s.cpu_cores ? " · " + s.cpu_cores + "C" : "")) +
     meter(t("mem"), num(s.ram_used), num(s.ram_total), fmtMB(s.ram_used) + " / " + fmtMB(s.ram_total)) +
     meter(t("disk"), num(s.disk_used), num(s.disk_total), fmtMB(s.disk_used) + " / " + fmtMB(s.disk_total)) +
-    '<div class="kv-grid">' + kv.map(([k, v]) => "<div><span>" + k + "</span><b>" + v + "</b></div>").join("") + "</div>" +
-    (function(){ const sp = sparkline(s); return sp ? sp : pingRow(s); })() + "</article>";
+    '<div class="card-kv">' + kv.map(([k, v]) => "<div><span>" + k + "</span><b>" + v + "</b></div>").join("") + "</div>" +
+    "</div>" + netHtml + "</div></article>";
 }
 function visibleServers() {
   let list = state.servers.slice();
@@ -492,13 +520,18 @@ function renderDetail() {
     '<div class="range-seg">' +
     RANGES.map(([h, label]) => '<button class="range-btn' + (state.hours === h ? " active" : "") +
       '" data-hours="' + h + '">' + label + "</button>").join("") + "</div></div>" +
+    '<div class="detail-meters">' +
+    '<div class="detail-meter-card">' + meter("CPU", num(s.cpu), 100, num(s.cpu).toFixed(1) + "%" + (s.cpu_cores ? " · " + s.cpu_cores + "C" : "")) + "</div>" +
+    '<div class="detail-meter-card">' + meter(t("mem"), num(s.ram_used), num(s.ram_total), fmtMB(s.ram_used) + " / " + fmtMB(s.ram_total)) + "</div>" +
+    '<div class="detail-meter-card">' + meter(t("disk"), num(s.disk_used), num(s.disk_total), fmtMB(s.disk_used) + " / " + fmtMB(s.disk_total)) + "</div>" +
+    "</div>" +
     '<div class="info-panels">' +
-    '<section class="info-panel"><h3>🖥 系统信息</h3><div class="kv-grid">' + sysPanel + "</div></section>" +
-    '<section class="info-panel"><h3>💰 价格信息</h3><div class="kv-grid">' + pricePanel + "</div></section>" +
+    '<section class="info-panel"><h3>🖥 系统信息</h3><div class="detail-kv">' + sysPanel + "</div></section>" +
+    '<section class="info-panel"><h3>💰 网络与计费</h3><div class="detail-kv">' + pricePanel + "</div></section>" +
     "</div>" +
     '<div class="detail-card"><div class="chart-grid">' +
-    chartBox("chartCpu", "📈 " + t("cpuMem"), [["CPU %", "#d92b3a"], [t("mem") + " %", "#1f8a4c"]]) +
-    chartBox("chartNet", "🌐 " + t("net"), [["↓", "#1971c2"], ["↑", "#e8a13a"]]) +
+    chartBox("chartCpu", "📈 " + t("cpuMem"), [["CPU %", "#e03546"], [t("mem") + " %", "#249e58"]]) +
+    chartBox("chartNet", "🌐 " + t("net"), [["↓", "#339af0"], ["↑", "#f5b921"]]) +
     chartBox("chartPing", "📡 " + t("ping") + " (ms)", lineNames().map(([, n, c]) => [n, c])) +
     chartBox("chartLoss", "📉 " + t("loss") + " (%)", lineNames().map(([, n, c]) => [n, c])) +
     "</div></div>";
@@ -509,35 +542,40 @@ function renderDetail() {
 function chartBox(id, title, legend) {
   return '<div class="chart-box"><div class="chart-head"><h3>' + title + '</h3>' +
     '<div class="legend">' + legend.map(([n, c]) => "<span><i style=\"background:" + c + '"></i>' + esc(n) + "</span>").join("") +
-    '</div></div><canvas id="' + id + '"></canvas></div>';
+    '</div></div><div class="chart-wrap"><canvas id="' + id + '"></canvas><div class="chart-tip" id="' + id + 'Tip"></div></div></div>';
 }
-function drawLineChart(canvas, series, fmtY) {
+function drawLineChart(canvas, series, fmtY, hoverIdx) {
   if (!canvas) return;
   const dpr = devicePixelRatio || 1;
   const W = canvas.clientWidth, H = canvas.clientHeight;
   if (!W) return;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
-  const padL = 52, padR = 10, padT = 12, padB = 22;
+  const cs = getComputedStyle(document.body);
+  const gridColor = cs.getPropertyValue("--chart-grid").trim() || "rgba(255,255,255,.1)";
+  const axisColor = cs.getPropertyValue("--chart-axis").trim() || "#8aa498";
+  const padL = 54, padR = 12, padT = 14, padB = 24;
   let max = 0, minTs = Infinity, maxTs = -Infinity, any = false;
   series.forEach(sr => sr.points.forEach(([ts, v]) => {
     if (typeof v === "number" && isFinite(v)) { any = true; max = Math.max(max, v); minTs = Math.min(minTs, ts); maxTs = Math.max(maxTs, ts); }
   }));
-  ctx.font = "11px sans-serif"; ctx.fillStyle = "#8a978f";
+  ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, sans-serif"; ctx.fillStyle = axisColor;
   if (!any) { ctx.fillText("— no data —", padL, H / 2); return; }
   max = max <= 0 ? 1 : max * 1.15;
   const X = ts => padL + (maxTs === minTs ? .5 : (ts - minTs) / (maxTs - minTs)) * (W - padL - padR);
   const Y = v => padT + (1 - v / max) * (H - padT - padB);
-  ctx.strokeStyle = "rgba(20,83,45,.12)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
   for (let i = 0; i <= 4; i++) {
     const v = max * i / 4, y = Y(v);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.fillText(fmtY(v), 4, y + 4);
+    ctx.fillText(fmtY(v), 6, y + 3.5);
   }
+  ctx.setLineDash([]);
   const fmtTime = ts => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  ctx.fillText(fmtTime(minTs), padL, H - 6);
+  ctx.fillText(fmtTime(minTs), padL, H - 7);
   const end = fmtTime(maxTs);
-  ctx.fillText(end, W - padR - ctx.measureText(end).width, H - 6);
+  ctx.fillText(end, W - padR - ctx.measureText(end).width, H - 7);
   series.forEach(sr => {
     const segs = []; let seg = [];
     sr.points.forEach(([ts, v]) => {
@@ -547,37 +585,89 @@ function drawLineChart(canvas, series, fmtY) {
     if (seg.length) segs.push(seg);
     segs.forEach(points => {
       if (points.length > 1) {
+        const grad = ctx.createLinearGradient(0, padT, 0, Y(0));
+        grad.addColorStop(0, sr.color + "38");
+        grad.addColorStop(1, sr.color + "03");
         ctx.beginPath();
         points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
         ctx.lineTo(points[points.length - 1][0], Y(0));
         ctx.lineTo(points[0][0], Y(0));
         ctx.closePath();
-        ctx.globalAlpha = .14; ctx.fillStyle = sr.color; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = grad; ctx.fill();
       }
-      ctx.strokeStyle = sr.color; ctx.lineWidth = 1.9; ctx.beginPath();
+      ctx.strokeStyle = sr.color; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.beginPath();
       points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
       ctx.stroke();
     });
   });
+  if (typeof hoverIdx === "number" && series[0] && series[0].points[hoverIdx]) {
+    const hx = X(series[0].points[hoverIdx][0]);
+    ctx.strokeStyle = axisColor; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, Y(0)); ctx.stroke();
+    ctx.setLineDash([]);
+    series.forEach(sr => {
+      const pt = sr.points[hoverIdx];
+      if (!pt || typeof pt[1] !== "number" || !isFinite(pt[1])) return;
+      ctx.beginPath(); ctx.arc(X(pt[0]), Y(pt[1]), 4, 0, Math.PI * 2);
+      ctx.fillStyle = sr.color; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+    });
+  }
+  canvas._chartMeta = { series, fmtY, padL, padR, minTs, maxTs, W };
+  if (!canvas._tipBound) {
+    canvas._tipBound = true;
+    const tip = document.getElementById(canvas.id + "Tip");
+    canvas.addEventListener("mousemove", ev => {
+      const m = canvas._chartMeta; if (!m || !m.series[0] || !m.series[0].points.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const rx = ev.clientX - rect.left;
+      const ratio = Math.max(0, Math.min(1, (rx - m.padL) / Math.max(1, m.W - m.padL - m.padR)));
+      const targetTs = m.minTs + ratio * (m.maxTs - m.minTs);
+      const pts0 = m.series[0].points;
+      let best = 0, bestD = Infinity;
+      for (let i = 0; i < pts0.length; i++) {
+        const d = Math.abs(pts0[i][0] - targetTs);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      drawLineChart(canvas, m.series, m.fmtY, best);
+      if (tip) {
+        const tsStr = new Date(pts0[best][0]).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        tip.innerHTML = '<div class="tip-time">' + tsStr + "</div>" + m.series.map(sr => {
+          const v = sr.points[best] ? sr.points[best][1] : null;
+          const valStr = typeof v === "number" && isFinite(v) ? m.fmtY(v) : "-";
+          return '<div class="tip-row"><span><i class="tip-dot" style="background:' + sr.color + '"></i>' + esc(sr.name || "") + "</span><b>" + valStr + "</b></div>";
+        }).join("");
+        const left = rx > m.W * 0.62 ? Math.max(8, rx - tip.offsetWidth - 12) : Math.min(m.W - tip.offsetWidth - 8, rx + 12);
+        tip.style.left = left + "px"; tip.style.top = "10px";
+        tip.classList.add("show");
+      }
+    });
+    canvas.addEventListener("mouseleave", () => {
+      const m = canvas._chartMeta;
+      if (m) drawLineChart(canvas, m.series, m.fmtY, null);
+      if (tip) tip.classList.remove("show");
+    });
+  }
 }
 function drawCharts() {
   if (state.route.name !== "detail") return;
   const rows = state.history || [];
   const pts = fn => rows.map(r => [num(r.timestamp), fn(r)]);
   drawLineChart($("#chartCpu"), [
-    { color: "#d92b3a", points: pts(r => typeof r.cpu === "number" ? r.cpu : null) },
-    { color: "#1f8a4c", points: pts(r => r.ram_total ? pct(r.ram_used, r.ram_total) : null) },
-  ], v => v.toFixed(0) + "%");
+    { name: "CPU", color: "#e03546", points: pts(r => typeof r.cpu === "number" ? r.cpu : null) },
+    { name: t("mem"), color: "#249e58", points: pts(r => r.ram_total ? pct(r.ram_used, r.ram_total) : null) },
+  ], v => v.toFixed(1) + "%");
   drawLineChart($("#chartNet"), [
-    { color: "#1971c2", points: pts(r => typeof r.net_in_speed === "number" ? r.net_in_speed : null) },
-    { color: "#e8a13a", points: pts(r => typeof r.net_out_speed === "number" ? r.net_out_speed : null) },
+    { name: "↓", color: "#339af0", points: pts(r => typeof r.net_in_speed === "number" ? r.net_in_speed : null) },
+    { name: "↑", color: "#f5b921", points: pts(r => typeof r.net_out_speed === "number" ? r.net_out_speed : null) },
   ], v => fmtSpeed(v));
   drawLineChart($("#chartPing"),
-    lineNames().map(([k, , c]) => ({ color: c, points: pts(r => typeof r["ping_" + k] === "number" ? r["ping_" + k] : null) })),
-    v => v.toFixed(0));
+    lineNames().map(([k, n, c]) => ({ name: n, color: c, points: pts(r => typeof r["ping_" + k] === "number" ? r["ping_" + k] : null) })),
+    v => v.toFixed(0) + "ms");
   drawLineChart($("#chartLoss"),
-    lineNames().map(([k, , c]) => ({ color: c, points: pts(r => typeof r["loss_" + k] === "number" ? r["loss_" + k] : null) })),
-    v => v.toFixed(0) + "%");
+    lineNames().map(([k, n, c]) => ({ name: n, color: c, points: pts(r => typeof r["loss_" + k] === "number" ? r["loss_" + k] : null) })),
+    v => v.toFixed(1) + "%");
 }
 function scheduleRender() { // at most 1 render / second from WS pushes
   if (state.renderTimer) return;
