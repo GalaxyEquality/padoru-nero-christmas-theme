@@ -147,35 +147,95 @@ function showBanner(text, btnText, onClick) {
 const snowCanvas = $("#snow"), snowCtx = snowCanvas.getContext("2d");
 let flakes = [], snowRunning = false;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Pre-rendered crystal snowflake sprites (6 designs x dark/light) */
+function makeFlakeSprite(color, variant) {
+  const S = 112, c = document.createElement("canvas");
+  c.width = c.height = S;
+  const x = c.getContext("2d");
+  x.translate(S / 2, S / 2);
+  x.strokeStyle = color; x.fillStyle = color;
+  x.lineCap = "round"; x.lineJoin = "round";
+  x.shadowColor = color; x.shadowBlur = 5;
+  const R = S * 0.44;
+  const branchAt = [0.38, 0.58, 0.78];
+  for (let arm = 0; arm < 6; arm++) {
+    x.save(); x.rotate(arm * Math.PI / 3);
+    x.lineWidth = 4.2;
+    x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -R); x.stroke();
+    branchAt.forEach((f, i) => {
+      const y = -R * f, len = R * (0.34 - i * 0.07) * (variant % 2 ? 1.12 : 0.92);
+      const ang = (variant % 3 === 0 ? 0.72 : variant % 3 === 1 ? 0.58 : 0.84);
+      x.lineWidth = 3.2 - i * 0.5;
+      for (const dir of [-1, 1]) {
+        x.beginPath(); x.moveTo(0, y);
+        x.lineTo(dir * Math.sin(ang) * len, y - Math.cos(ang) * len);
+        x.stroke();
+        if (variant >= 3 && i < 2) { // second-order twigs on fancy flakes
+          const mx = dir * Math.sin(ang) * len * 0.55, my = y - Math.cos(ang) * len * 0.55;
+          x.lineWidth = 1.8;
+          x.beginPath(); x.moveTo(mx, my);
+          x.lineTo(mx + dir * len * 0.16, my - len * 0.30);
+          x.stroke();
+        }
+      }
+    });
+    // tip diamond
+    x.save(); x.translate(0, -R); x.rotate(Math.PI / 4);
+    const d = variant % 2 ? 5.5 : 4;
+    x.fillRect(-d / 2, -d / 2, d, d); x.restore();
+    x.restore();
+  }
+  // center hexagon
+  x.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + Math.PI / 6, r = variant % 2 ? 8 : 6;
+    i ? x.lineTo(Math.cos(a) * r, Math.sin(a) * r) : x.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  x.closePath(); x.lineWidth = 3; x.stroke();
+  x.beginPath(); x.arc(0, 0, 2.6, 0, Math.PI * 2); x.fill();
+  return c;
+}
+const flakeSprites = {
+  dark: Array.from({ length: 6 }, (_, v) => makeFlakeSprite("#ffffff", v)),
+  light: Array.from({ length: 6 }, (_, v) => makeFlakeSprite("#8fb8dd", v)),
+};
 function sizeSnow() {
   snowCanvas.width = innerWidth; snowCanvas.height = innerHeight;
-  const count = Math.min(170, Math.floor(innerWidth / 9));
-  flakes = Array.from({ length: count }, () => ({
-    x: Math.random() * innerWidth, y: Math.random() * innerHeight,
-    r: 1 + Math.random() * 3.1, vy: .45 + Math.random() * 1.25,
-    sway: .4 + Math.random() * 1.1, phase: Math.random() * Math.PI * 2,
-    a: .45 + Math.random() * .55,
-  }));
+  const count = Math.min(150, Math.floor(innerWidth / 10));
+  flakes = Array.from({ length: count }, () => {
+    const depth = Math.random(); // 0 far .. 1 near
+    return {
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      size: 7 + depth * depth * 21, depth,
+      vy: .35 + depth * 1.15,
+      sway: .5 + Math.random() * 1.3, phase: Math.random() * Math.PI * 2,
+      a: .32 + depth * .5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - .5) * .012,
+      sprite: Math.floor(Math.random() * 6),
+    };
+  });
 }
 function snowLoop(ts) {
   if (!snowRunning) return;
   snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-  snowCtx.fillStyle = document.body.classList.contains("light") ? "#9fc3e8" : "#fff";
+  const sprites = flakeSprites[document.body.classList.contains("light") ? "light" : "dark"];
   for (const f of flakes) {
-    f.y += f.vy; f.x += Math.sin(ts / 900 + f.phase) * f.sway * .35;
-    if (f.y > innerHeight + 6) { f.y = -6; f.x = Math.random() * innerWidth; }
-    if (f.x > innerWidth + 6) f.x = -6; if (f.x < -6) f.x = innerWidth + 6;
-    snowCtx.globalAlpha = f.a;
-    snowCtx.beginPath(); snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2); snowCtx.fill();
-    if (f.r > 3.1) { // crystal arms on the biggest flakes
-      snowCtx.globalAlpha = f.a * .75; snowCtx.strokeStyle = document.body.classList.contains("light") ? "#9fc3e8" : "#fff"; snowCtx.lineWidth = 1;
-      for (let k = 0; k < 3; k++) {
-        const a = k * Math.PI / 3 + f.phase;
-        snowCtx.beginPath();
-        snowCtx.moveTo(f.x - Math.cos(a) * f.r * 1.8, f.y - Math.sin(a) * f.r * 1.8);
-        snowCtx.lineTo(f.x + Math.cos(a) * f.r * 1.8, f.y + Math.sin(a) * f.r * 1.8);
-        snowCtx.stroke();
-      }
+    f.y += f.vy; f.x += Math.sin(ts / 1100 + f.phase) * f.sway * .4;
+    f.rot += f.vr;
+    if (f.y > innerHeight + 24) { f.y = -24; f.x = Math.random() * innerWidth; }
+    if (f.x > innerWidth + 24) f.x = -24; if (f.x < -24) f.x = innerWidth + 24;
+    const twinkle = .82 + .18 * Math.sin(ts / 700 + f.phase * 3);
+    snowCtx.globalAlpha = f.a * twinkle;
+    if (f.size < 11) { // far flakes: soft dots
+      snowCtx.fillStyle = document.body.classList.contains("light") ? "#a9cbe9" : "#fff";
+      snowCtx.beginPath(); snowCtx.arc(f.x, f.y, f.size / 4.5, 0, Math.PI * 2); snowCtx.fill();
+    } else {
+      snowCtx.save();
+      snowCtx.translate(f.x, f.y); snowCtx.rotate(f.rot);
+      snowCtx.drawImage(sprites[f.sprite], -f.size / 2, -f.size / 2, f.size, f.size);
+      snowCtx.restore();
     }
   }
   snowCtx.globalAlpha = 1;
@@ -267,22 +327,36 @@ function meter(label, used, total, text) {
     '"><i style="width:' + p.toFixed(1) + '%"></i></div></div>';
 }
 function sparkline(s) {
+  // Separated per-line latency panels (like the original LuminaPlus cards):
+  // each carrier gets its own mini chart, own scale, current value + loss.
   if (state.sysConfig.show_three_net_details !== true) return "";
   const pts = Array.isArray(s.ping) ? s.ping : [];
   if (pts.length < 2) return "";
-  const W = 300, H = 44;
-  let max = 10;
-  pts.forEach(p => lineNames().forEach(([k]) => { if (typeof p[k] === "number") max = Math.max(max, p[k]); }));
-  const lines = lineNames().map(([k, , color]) => {
-    const seg = [];
-    pts.forEach((p, i) => {
-      if (typeof p[k] === "number")
-        seg.push((i / (pts.length - 1) * W).toFixed(1) + "," + (H - 4 - p[k] / max * (H - 10)).toFixed(1));
-    });
-    return seg.length > 1 ? '<polyline points="' + seg.join(" ") + '" fill="none" stroke="' + color + '" stroke-width="1.8"/>' : "";
+  const W = 160, H = 40;
+  const panels = lineNames().map(([k, name, color]) => {
+    const vals = pts.map(p => (typeof p[k] === "number" ? p[k] : null));
+    const nums = vals.filter(v => v !== null);
+    const cur = pingVal(s["ping_" + k], "ms");
+    const loss = pingVal(s["loss_" + k], "%");
+    let chart = '<div class="lat-empty">—</div>';
+    if (nums.length > 1) {
+      const max = Math.max(50, Math.max.apply(null, nums) * 1.18);
+      const xy = vals.map((v, i) => v === null ? null :
+        [(i / (vals.length - 1) * W), (H - 3 - v / max * (H - 9))]);
+      const line = xy.filter(Boolean).map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+      const area = "0," + H + " " + line + " " + W + "," + H;
+      const last = xy.filter(Boolean).pop();
+      chart = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none">' +
+        '<polygon points="' + area + '" fill="' + color + '" opacity="0.16"/>' +
+        '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.9" stroke-linejoin="round"/>' +
+        '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.6" fill="' + color + '"/></svg>';
+    }
+    return '<div class="lat-panel" style="--lat:' + color + '">' +
+      '<div class="lat-head"><span class="lat-name">' + esc(name) + '</span>' +
+      '<span class="lat-val">' + (cur === null ? "—" : cur) +
+      (loss !== null ? ' <i>/ ' + loss + "</i>" : "") + "</span></div>" + chart + "</div>";
   }).join("");
-  return '<div class="spark"><div class="spark-title">' + t("threeNet") + '</div>' +
-    '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none">' + lines + "</svg></div>";
+  return '<div class="lat-title">' + t("threeNet") + '</div><div class="lat-grid">' + panels + "</div>";
 }
 function pingRow(s) {
   const items = [];
@@ -319,7 +393,7 @@ function cardHTML(s) {
     meter(t("mem"), num(s.ram_used), num(s.ram_total), fmtMB(s.ram_used) + " / " + fmtMB(s.ram_total)) +
     meter(t("disk"), num(s.disk_used), num(s.disk_total), fmtMB(s.disk_used) + " / " + fmtMB(s.disk_total)) +
     '<div class="kv-grid">' + kv.map(([k, v]) => "<div><span>" + k + "</span><b>" + v + "</b></div>").join("") + "</div>" +
-    sparkline(s) + pingRow(s) + "</article>";
+    (function(){ const sp = sparkline(s); return sp ? sp : pingRow(s); })() + "</article>";
 }
 function visibleServers() {
   let list = state.servers.slice();
