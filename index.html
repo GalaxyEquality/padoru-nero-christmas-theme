@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Padoru Nero · Christmas</title>
+<meta name="description" content="Padoru 尼禄圣诞主题 — CF-Server-Monitor 第三方主题">
+<!-- 纯静态跨域部署时，把后端地址填到下面这行（多个用英文逗号分隔），并在 Worker 设置 CORS_ALLOWED_ORIGINS。
+     同域部署（主题商店 / 自定义主题 URL 挂载）无需填写，保持注释即可。 -->
+<!-- <meta name="apiBase" content="https://your-worker-domain"> -->
+<link rel="icon" href="assets/nero-front.webp">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="lights" id="lights" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-badge">🎄 Padoru Nero · Christmas Theme <span id="demoBadge" class="demo-badge" hidden>DEMO 预览数据</span></div>
+      <h1 id="siteTitle">Server Monitor</h1>
+      <p class="hero-sub" id="siteSub">圣诞快乐，padoru padoru！尼禄陪你一起看服务器。</p>
+      <div class="stats" id="stats"></div>
+      <div class="hero-actions">
+        <button class="chip-btn" id="snowToggle" type="button">❄ 雪花：开</button>
+        <button class="chip-btn" id="themeToggle" type="button">🌙 深色</button>
+        <a class="chip-btn" href="/admin#/admin" id="adminLink">⚙ 管理后台</a>
+      </div>
+    </div>
+    <div class="scene" aria-hidden="true">
+      <svg class="tree" viewBox="0 0 300 360" role="img" aria-label="圣诞树">
+        <defs>
+          <linearGradient id="pine" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2e9e63"/><stop offset="1" stop-color="#14532d"/>
+          </linearGradient>
+        </defs>
+        <polygon class="star" points="150,6 158,30 183,30 163,45 171,70 150,54 129,70 137,45 117,30 142,30"/>
+        <path d="M150 44 L196 128 Q150 112 104 128 Z" fill="url(#pine)"/>
+        <path d="M150 96 L222 196 Q150 176 78 196 Z" fill="url(#pine)"/>
+        <path d="M150 152 L248 272 Q150 248 52 272 Z" fill="url(#pine)"/>
+        <path d="M104 128 Q150 112 196 128 Q150 122 104 128" fill="#eaf6ff" opacity=".85"/>
+        <path d="M78 196 Q150 176 222 196 Q150 188 78 196" fill="#eaf6ff" opacity=".8"/>
+        <path d="M52 272 Q150 248 248 272 Q150 262 52 272" fill="#eaf6ff" opacity=".75"/>
+        <rect x="138" y="272" width="24" height="34" rx="4" fill="#7c4a2d"/>
+        <g class="garland">
+          <path d="M116 116 Q150 134 184 116" fill="none"/>
+          <path d="M92 182 Q150 206 208 182" fill="none"/>
+          <path d="M68 254 Q150 282 232 254" fill="none"/>
+        </g>
+        <g class="bulbs">
+          <circle cx="126" cy="124" r="6"/><circle cx="150" cy="130" r="6"/><circle cx="174" cy="124" r="6"/>
+          <circle cx="104" cy="194" r="6"/><circle cx="138" cy="202" r="6"/><circle cx="172" cy="202" r="6"/><circle cx="200" cy="192" r="6"/>
+          <circle cx="84" cy="264" r="6"/><circle cx="120" cy="274" r="6"/><circle cx="156" cy="276" r="6"/><circle cx="192" cy="272" r="6"/><circle cx="220" cy="262" r="6"/>
+        </g>
+        <g class="ornaments">
+          <circle cx="138" cy="92" r="7" fill="#e03131"/><circle cx="168" cy="150" r="7" fill="#fab005"/>
+          <circle cx="118" cy="162" r="7" fill="#4dabf7"/><circle cx="196" cy="226" r="8" fill="#f06595"/>
+          <circle cx="104" cy="232" r="8" fill="#9775fa"/><circle cx="152" cy="238" r="7" fill="#e03131"/>
+        </g>
+        <g class="gifts">
+          <rect x="58" y="300" width="46" height="36" rx="4" fill="#e03131"/>
+          <rect x="76" y="300" width="10" height="36" fill="#ffd43b"/><rect x="58" y="314" width="46" height="8" fill="#ffd43b"/>
+          <rect x="202" y="306" width="40" height="30" rx="4" fill="#2b8a3e"/>
+          <rect x="218" y="306" width="9" height="30" fill="#fff"/><rect x="202" y="318" width="40" height="7" fill="#fff"/>
+          <rect x="168" y="316" width="30" height="22" rx="3" fill="#4263eb"/>
+          <rect x="180" y="316" width="7" height="22" fill="#ffa8c5"/>
+        </g>
+        <ellipse cx="150" cy="342" rx="142" ry="16" fill="#eef7ff"/>
+      </svg>
+      <button class="nero-wrap" id="neroBtn" type="button" title="点一下尼禄">
+        <img id="neroImg" src="assets/nero-spin.gif" alt="Padoru 尼禄转圈">
+        <span class="bubble" id="neroBubble">Padoru Padoru!</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="app" class="wrap">
+  <div id="banner" class="banner" hidden></div>
+  <section id="homeView">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="🔍 搜索服务器 / 分组 / 地区…" autocomplete="off">
+      <select id="groupFilter" aria-label="分组筛选"><option value="">全部分组</option></select>
+      <select id="sortSel" aria-label="排序">
+        <option value="default">默认排序</option>
+        <option value="name">名称</option>
+        <option value="cpu">CPU 高→低</option>
+        <option value="mem">内存 高→低</option>
+        <option value="expire">到期时间</option>
+      </select>
+      <button class="chip-btn" id="layoutToggle" type="button">▦ 网格</button>
+    </div>
+    <div id="cards" class="cards"></div>
+    <div id="empty" class="empty" hidden>🎁 这里空空的，没有符合条件的服务器。</div>
+  </section>
+  <section id="detailView" hidden></section>
+</main>
+
+<footer class="footer">
+  <span>🎄 Padoru Nero Christmas Theme · 同人作品，非官方</span>
+  <a id="poweredBy" href="https://github.com/huilang-me/CF-Server-Monitor/" target="_blank" rel="noopener">Powered by CF-Server-Monitor</a>
+</footer>
+
+<div id="overlay" class="overlay" hidden>
+  <div class="overlay-card">
+    <img src="assets/nero-front.webp" alt="" class="overlay-nero">
+    <h2 id="overlayTitle">请稍候</h2>
+    <p id="overlayText"></p>
+    <div id="turnstileBox"></div>
+    <div id="overlayActions"></div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
