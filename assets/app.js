@@ -17,7 +17,7 @@ const state = {
   config: null, servers: [], stats: null, sysConfig: {},
   baseOf: {},           // serverId -> api base
   route: { name: "home", id: null },
-  detail: null, history: [], hours: 0.167,
+  detail: null, history: [], hours: 6,
   wsList: [], wsPaused: false, reconnects: 0, renderTimer: null,
   search: "", group: "", sort: "default",
   layout: localStorage.getItem("nero_layout") || "grid",
@@ -30,13 +30,13 @@ const I18N = {
     monthTraffic:"本月流量", expire:"到期", free:"免费", lastSeen:"最后上报",
     back:"← 返回列表", cpuMem:"CPU / 内存", net:"网络速率", ping:"三网延迟", loss:"三网丢包",
     timeout:"超时", snowOn:"❄ 雪花：开", snowOff:"❄ 雪花：关", dark:"🌙 深色", light:"☀ 浅色",
-    grid:"▦ 网格", list:"☰ 列表", threeNet:"三网延迟小图（近2小时）" },
+    grid:"▦ 网格", list:"☰ 列表", threeNet:"三网延迟 · 丢包（近2小时）", pingShort:"延迟", lossShort:"丢包" },
   en: { total:"Servers", online:"Online", offline:"Offline", down:"Total ↓", up:"Total ↑",
     mem:"Memory", disk:"Disk", load:"Load", uptime:"Uptime", traffic:"Traffic",
     monthTraffic:"Monthly traffic", expire:"Expires", free:"Free", lastSeen:"Last seen",
     back:"← Back", cpuMem:"CPU / Memory", net:"Network", ping:"Latency", loss:"Packet loss",
     timeout:"Timeout", snowOn:"❄ Snow: On", snowOff:"❄ Snow: Off", dark:"🌙 Dark", light:"☀ Light",
-    grid:"▦ Grid", list:"☰ List", threeNet:"Latency (last 2h)" },
+    grid:"▦ Grid", list:"☰ List", threeNet:"Latency · Loss (last 2h)", pingShort:"Latency", lossShort:"Loss" },
 };
 const t = k => (I18N[state.lang] || I18N.zh)[k] || k;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c =>
@@ -326,37 +326,52 @@ function meter(label, used, total, text) {
     text + " · " + p.toFixed(1) + '%</b></div><div class="bar ' + cls +
     '"><i style="width:' + p.toFixed(1) + '%"></i></div></div>';
 }
-function sparkline(s) {
-  // Separated per-line latency panels (like the original LuminaPlus cards):
-  // each carrier gets its own mini chart, own scale, current value + loss.
-  if (state.sysConfig.show_three_net_details !== true) return "";
-  const pts = Array.isArray(s.ping) ? s.ping : [];
-  if (pts.length < 2) return "";
-  const W = 160, H = 40;
-  const panels = lineNames().map(([k, name, color]) => {
-    const vals = pts.map(p => (typeof p[k] === "number" ? p[k] : null));
-    const nums = vals.filter(v => v !== null);
-    const cur = pingVal(s["ping_" + k], "ms");
-    const loss = pingVal(s["loss_" + k], "%");
-    let chart = '<div class="lat-empty">—</div>';
-    if (nums.length > 1) {
-      const max = Math.max(50, Math.max.apply(null, nums) * 1.18);
-      const xy = vals.map((v, i) => v === null ? null :
-        [(i / (vals.length - 1) * W), (H - 3 - v / max * (H - 9))]);
-      const line = xy.filter(Boolean).map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
-      const area = "0," + H + " " + line + " " + W + "," + H;
-      const last = xy.filter(Boolean).pop();
-      chart = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none">' +
-        '<polygon points="' + area + '" fill="' + color + '" opacity="0.16"/>' +
-        '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.9" stroke-linejoin="round"/>' +
-        '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.6" fill="' + color + '"/></svg>';
+function latColor(v) {
+  return v === null ? "#e03131" : v < 80 ? "#2b8a3e" : v < 160 ? "#1971c2" : v < 300 ? "#e8590c" : "#e03131";
+}
+function lossColor(v) {
+  return v === null ? "#e03131" : v === 0 ? "#2b8a3e" : v < 10 ? "#e8590c" : "#e03131";
+}
+function blockStrip(points, key, kind, timeout) {
+  const last = points.slice(-20);
+  const cells = Array.from({ length: 20 }, (_, i) => last[i - (20 - last.length)] || null);
+  return '<div class="blk-strip">' + cells.map(p => {
+    const v = p && typeof p[key] === "number" ? p[key] : null;
+    if (v === null) {
+      if (kind === "loss" && timeout) return '<span class="blk" style="background:#e03131"></span>';
+      return '<span class="blk blk-empty"></span>';
     }
-    return '<div class="lat-panel" style="--lat:' + color + '">' +
-      '<div class="lat-head"><span class="lat-name">' + esc(name) + '</span>' +
-      '<span class="lat-val">' + (cur === null ? "—" : cur) +
-      (loss !== null ? ' <i>/ ' + loss + "</i>" : "") + "</span></div>" + chart + "</div>";
+    const color = kind === "loss" ? lossColor(v) : latColor(v);
+    const when = p.ts || p.timestamp;
+    const title = (when ? new Date(when).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " · " : "") +
+      (kind === "loss" ? v + "%" : Math.round(v) + "ms");
+    return '<span class="blk" title="' + title + '" style="background:' + color + '"></span>';
+  }).join("") + "</div>";
+}
+function sparkline(s) {
+  // Mikus-style three-net box: one row per line, name / latency / loss on top,
+  // latency block strip + loss block strip (20 samples each) below.
+  if (state.sysConfig.show_three_net_details !== true) return "";
+  const lines = lineNames().filter(([k]) => s["ping_" + k] !== false && s["ping_" + k] !== undefined);
+  if (!lines.length) return "";
+  const pingPts = Array.isArray(s.ping) ? s.ping : [];
+  const lossPts = Array.isArray(s.loss) ? s.loss : [];
+  const rows = lines.map(([k, name]) => {
+    const pv = s["ping_" + k], lv = s["loss_" + k];
+    const timeout = pv === null;
+    const latHtml = timeout
+      ? '<b class="net-timeout">' + t("timeout") + "</b>"
+      : '<b style="color:' + latColor(num(pv)) + '">' + Math.round(num(pv)) + "ms</b>";
+    const lossHtml = lv === false || lv === undefined ? "<span></span>"
+      : '<b style="color:' + lossColor(lv === null ? null : num(lv)) + '">' +
+        (lv === null ? "100%" : (Math.round(num(lv) * 10) / 10) + "%") + "</b>";
+    return '<div class="net-row"><div class="net-line"><span class="net-name">' + esc(name) + "</span>" +
+      latHtml + lossHtml + '</div><div class="net-strips">' +
+      blockStrip(pingPts, k, "ping", timeout) + blockStrip(lossPts, k, "loss", timeout) +
+      "</div></div>";
   }).join("");
-  return '<div class="lat-title">' + t("threeNet") + '</div><div class="lat-grid">' + panels + "</div>";
+  return '<div class="net-box"><div class="net-head"><span>' + t("threeNet") + '</span>' +
+    '<span class="net-cols"><i>' + t("pingShort") + "</i><i>" + t("lossShort") + "</i></span></div>" + rows + "</div>";
 }
 function pingRow(s) {
   const items = [];
@@ -430,7 +445,7 @@ function renderHome() {
 }
 
 /* ---------- rendering: detail ---------- */
-const RANGES = [[0.167, "10m"], [0.5, "30m"], [1, "1h"], [6, "6h"], [12, "12h"], [24, "24h"], [48, "2d"], [96, "4d"], [168, "7d"]];
+const RANGES = [[0.167, "实时"], [1, "1小时"], [6, "6小时"], [24, "1天"], [168, "7天"]];
 function infoItem(label, value) {
   return value === null || value === undefined || value === "" ? "" :
     '<div class="info"><span>' + label + "</span><b>" + esc(value) + "</b></div>";
@@ -445,47 +460,56 @@ function renderDetail() {
   const price = priceText(s), expire = expireText(s);
   const pingItems = lineNames().map(([k, name]) => {
     const pv = pingVal(s["ping_" + k], "ms"), lv = pingVal(s["loss_" + k], "%");
-    return pv === null ? "" : infoItem(name + " " + t("ping") + " / " + t("loss"), pv + (lv !== null ? " / " + lv : ""));
+    return pv === null ? "" : infoItem(name + " " + t("pingShort") + " / " + t("lossShort"), pv + (lv !== null ? " / " + lv : ""));
   }).join("");
-  $("#detailView").innerHTML =
-    '<a class="chip-btn back-btn" href="#/">' + t("back") + "</a>" +
-    '<div class="detail-card"><div class="detail-head">' + flag + "<h2>" + esc(s.name || s.id) + "</h2>" +
-    '<span class="status ' + (on ? "on" : "off") + '"><span class="bulb"></span>' + (on ? t("online") : t("offline")) + "</span></div>" +
-    '<div class="info-grid">' +
-    infoItem("CPU", num(s.cpu).toFixed(1) + "%" + (s.cpu_info ? " · " + s.cpu_info : "") + (s.cpu_cores ? " · " + s.cpu_cores + " cores" : "")) +
+  const sysPanel =
+    infoItem("系统", s.os) + infoItem("架构", s.arch) + infoItem("内核", s.kernel_version) +
+    infoItem("CPU 型号", s.cpu_info) + infoItem("核心数", s.cpu_cores ? s.cpu_cores + " cores" : "") +
+    infoItem("当前 CPU", num(s.cpu).toFixed(1) + "%") +
     infoItem(t("mem"), fmtMB(s.ram_used) + " / " + fmtMB(s.ram_total) + " (" + pct(s.ram_used, s.ram_total).toFixed(1) + "%)") +
     infoItem("Swap", fmtMB(s.swap_used) + " / " + fmtMB(s.swap_total)) +
     infoItem(t("disk"), fmtMB(s.disk_used) + " / " + fmtMB(s.disk_total) + " (" + pct(s.disk_used, s.disk_total).toFixed(1) + "%)") +
     (s.disk ? infoItem("Disk IO", "R " + fmtSpeed(s.disk.read_bps) + " · W " + fmtSpeed(s.disk.write_bps) + " · util " + num(s.disk.util).toFixed(1) + "%") : "") +
-    infoItem("↓ / ↑", fmtSpeed(s.net_in_speed) + " / " + fmtSpeed(s.net_out_speed)) +
+    infoItem(t("uptime"), on ? fmtUptime(s.boot_time) : t("lastSeen") + " " + fmtAgo(s.last_updated)) +
+    infoItem(t("load"), s.load_avg) +
+    infoItem("进程 / TCP / UDP", [s.processes, s.tcp_conn, s.udp_conn].map(v => v == null ? "-" : v).join(" / ")) +
+    infoItem("GPU", gpus) +
+    infoItem("IPv4 / IPv6", (s.ip_v4 === "1" ? "✓" : "✗") + " / " + (s.ip_v6 === "1" ? "✓" : "✗")) +
+    infoItem("Agent", s.agent_version);
+  const pricePanel =
+    (price ? infoItem("价格", price) : "") +
+    infoItem("计费周期", s.billing_cycle) +
+    (expire ? infoItem(t("expire"), expire) : "") +
+    infoItem("流量限额", s.traffic_limit) +
+    infoItem("↓ / ↑ 速率", fmtSpeed(s.net_in_speed) + " / " + fmtSpeed(s.net_out_speed)) +
     infoItem(t("traffic"), "↓" + fmtBytes(s.net_rx) + " ↑" + fmtBytes(s.net_tx)) +
     infoItem(t("monthTraffic"), "↓" + fmtBytes(s.net_rx_monthly) + " ↑" + fmtBytes(s.net_tx_monthly)) +
-    infoItem(t("load"), s.load_avg) +
-    infoItem("Processes / TCP / UDP", [s.processes, s.tcp_conn, s.udp_conn].map(v => v == null ? "-" : v).join(" / ")) +
-    infoItem("OS", [s.os, s.arch, s.kernel_version].filter(Boolean).join(" · ")) +
-    infoItem("GPU", gpus) +
-    infoItem(t("uptime"), on ? fmtUptime(s.boot_time) : t("lastSeen") + " " + fmtAgo(s.last_updated)) +
-    infoItem("IPv4 / IPv6", (s.ip_v4 === "1" ? "✓" : "✗") + " / " + (s.ip_v6 === "1" ? "✓" : "✗")) +
-    infoItem("Agent", s.agent_version) +
-    (price ? infoItem("💰", price) : "") + (expire ? infoItem("📅 " + t("expire"), expire) : "") +
-    infoItem("Traffic limit", s.traffic_limit) +
-    pingItems +
-    "</div></div>" +
-    '<div class="detail-card"><div class="range-row">' +
+    pingItems;
+  $("#detailView").innerHTML =
+    '<div class="detail-top"><a class="chip-btn back-btn" href="#/">' + t("back") + "</a>" +
+    '<div class="detail-title">' + flag + "<h2>" + esc(s.name || s.id) + "</h2>" +
+    '<span class="status ' + (on ? "on" : "off") + '"><span class="bulb"></span>' + (on ? t("online") : t("offline")) + "</span></div>" +
+    '<div class="range-seg">' +
     RANGES.map(([h, label]) => '<button class="range-btn' + (state.hours === h ? " active" : "") +
-      '" data-hours="' + h + '">' + label + "</button>").join("") + "</div>" +
+      '" data-hours="' + h + '">' + label + "</button>").join("") + "</div></div>" +
+    '<div class="info-panels">' +
+    '<section class="info-panel"><h3>🖥 系统信息</h3><div class="kv-grid">' + sysPanel + "</div></section>" +
+    '<section class="info-panel"><h3>💰 价格信息</h3><div class="kv-grid">' + pricePanel + "</div></section>" +
+    "</div>" +
+    '<div class="detail-card"><div class="chart-grid">' +
     chartBox("chartCpu", "📈 " + t("cpuMem"), [["CPU %", "#d92b3a"], [t("mem") + " %", "#1f8a4c"]]) +
     chartBox("chartNet", "🌐 " + t("net"), [["↓", "#1971c2"], ["↑", "#e8a13a"]]) +
     chartBox("chartPing", "📡 " + t("ping") + " (ms)", lineNames().map(([, n, c]) => [n, c])) +
     chartBox("chartLoss", "📉 " + t("loss") + " (%)", lineNames().map(([, n, c]) => [n, c])) +
-    "</div>";
+    "</div></div>";
   $("#detailView").querySelectorAll(".range-btn").forEach(btn =>
     btn.addEventListener("click", () => loadHistory(parseFloat(btn.dataset.hours))));
   drawCharts();
 }
 function chartBox(id, title, legend) {
-  return '<div class="chart-box"><h3>' + title + '</h3><canvas id="' + id + '"></canvas>' +
-    '<div class="legend">' + legend.map(([n, c]) => "<span><i style=\"background:" + c + '"></i>' + esc(n) + "</span>").join("") + "</div></div>";
+  return '<div class="chart-box"><div class="chart-head"><h3>' + title + '</h3>' +
+    '<div class="legend">' + legend.map(([n, c]) => "<span><i style=\"background:" + c + '"></i>' + esc(n) + "</span>").join("") +
+    '</div></div><canvas id="' + id + '"></canvas></div>';
 }
 function drawLineChart(canvas, series, fmtY) {
   if (!canvas) return;
@@ -515,14 +539,25 @@ function drawLineChart(canvas, series, fmtY) {
   const end = fmtTime(maxTs);
   ctx.fillText(end, W - padR - ctx.measureText(end).width, H - 6);
   series.forEach(sr => {
-    ctx.strokeStyle = sr.color; ctx.lineWidth = 1.9; ctx.beginPath();
-    let pen = false;
+    const segs = []; let seg = [];
     sr.points.forEach(([ts, v]) => {
-      if (typeof v !== "number" || !isFinite(v)) { pen = false; return; }
-      const x = X(ts), y = Y(v);
-      if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+      if (typeof v !== "number" || !isFinite(v)) { if (seg.length) segs.push(seg); seg = []; return; }
+      seg.push([X(ts), Y(v)]);
     });
-    ctx.stroke();
+    if (seg.length) segs.push(seg);
+    segs.forEach(points => {
+      if (points.length > 1) {
+        ctx.beginPath();
+        points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.lineTo(points[points.length - 1][0], Y(0));
+        ctx.lineTo(points[0][0], Y(0));
+        ctx.closePath();
+        ctx.globalAlpha = .14; ctx.fillStyle = sr.color; ctx.fill(); ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = sr.color; ctx.lineWidth = 1.9; ctx.beginPath();
+      points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.stroke();
+    });
   });
 }
 function drawCharts() {
@@ -706,6 +741,8 @@ async function ensureTurnstile() {
 /* ---------- demo data (preview only) ---------- */
 function demoServers() {
   const now = Date.now();
+  const mkLoss = cmLoss => Array.from({ length: 20 }, (_, i) => ({
+    ts: now - (19 - i) * 360000, ct: 0, cu: i > 14 ? 9.9 : 0, cm: cmLoss, bd: 0 }));
   const mkPing = base => Array.from({ length: 20 }, (_, i) => ({
     ts: now - (19 - i) * 360000,
     ct: Math.round(base + Math.sin(i / 3) * 6 + Math.random() * 4),
@@ -722,12 +759,12 @@ function demoServers() {
     Object.assign({}, base, { id: "demo-1", name: "🎄 尼禄的圣诞树", region: "US", os: "Debian 13", arch: "x86_64",
       cpu: 18.4, cpu_cores: 4, cpu_info: "AMD EPYC", ram_used: 3100, ram_total: 8192, swap_used: 120, swap_total: 2048,
       disk_used: 42000, disk_total: 102400, net_in_speed: 1258291, net_out_speed: 734003,
-      net_rx: 536870912000, net_tx: 322122547200, net_rx_monthly: 42949672960, net_tx_monthly: 26843545600, ping: mkPing(20), loss: [] }),
+      net_rx: 536870912000, net_tx: 322122547200, net_rx_monthly: 42949672960, net_tx_monthly: 26843545600, ping: mkPing(20), loss: mkLoss(1) }),
     Object.assign({}, base, { id: "demo-2", name: "❄ 雪花小屋", region: "JP", os: "Ubuntu 24.04", arch: "arm64", sort_order: 1,
       cpu: 63.2, cpu_cores: 2, cpu_info: "Ampere Altra", ram_used: 6900, ram_total: 8192, swap_used: 640, swap_total: 2048,
       disk_used: 88000, disk_total: 102400, net_in_speed: 5242880, net_out_speed: 3145728,
       net_rx: 1099511627776, net_tx: 879609302220, net_rx_monthly: 96636764160, net_tx_monthly: 75161927680,
-      price: "0", ping: mkPing(38), loss: [] }),
+      price: "0", ping: mkPing(140), loss: mkLoss(0) }),
     Object.assign({}, base, { id: "demo-3", name: "🎁 礼物盒子（离线）", region: "HK", os: "Debian 12", arch: "x86_64", sort_order: 2,
       cpu: 0, cpu_cores: 1, ram_used: 0, ram_total: 2048, swap_used: 0, swap_total: 1024,
       disk_used: 12000, disk_total: 20480, net_in_speed: 0, net_out_speed: 0,
@@ -738,7 +775,7 @@ function demoServers() {
       cpu: 7.9, cpu_cores: 8, cpu_info: "Intel Xeon", ram_used: 5200, ram_total: 16384, swap_used: 0, swap_total: 4096,
       disk_used: 150000, disk_total: 512000, net_in_speed: 262144, net_out_speed: 1048576,
       net_rx: 2199023255552, net_tx: 1649267441664, net_rx_monthly: 128849018880, net_tx_monthly: 107374182400,
-      price: "", expire_date: "", ping: mkPing(120), loss: [] }),
+      price: "", expire_date: "", ping: mkPing(120), loss: mkLoss(100) }),
   ];
 }
 function demoHistory() {
