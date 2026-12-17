@@ -35,9 +35,9 @@ body{
 @keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 @keyframes twinkle{from{filter:brightness(.75)}to{filter:brightness(1.35)}}
 
-.hero{position:relative; z-index:2; padding:54px 20px 8px}
-.hero-inner{max-width:1240px; margin:0 auto; display:flex; gap:24px; align-items:center; justify-content:space-between}
-.hero-text{flex:1 1 560px; min-width:280px}
+.hero{position:relative; z-index:2; padding:54px 20px 0}
+.hero-inner{max-width:1240px; margin:0 auto; display:flex; gap:24px; align-items:flex-end; justify-content:space-between}
+.hero-text{flex:1 1 560px; min-width:280px; padding-bottom:34px}
 .hero-badge{display:inline-block; padding:6px 14px; border-radius:999px; background:var(--chip);
   border:1px solid var(--chip-line); color:var(--gold-soft); font-size:13px; letter-spacing:.4px}
 body.light .hero-badge{color:var(--red-dark)}
@@ -57,8 +57,11 @@ body.light .hero h1{text-shadow:0 2px 0 rgba(245,185,33,.6)}
   padding:8px 16px; border-radius:999px; transition:transform .15s, background .15s}
 .chip-btn:hover{transform:translateY(-1px); background:rgba(245,185,33,.25)}
 
-.scene{position:relative; flex:0 1 380px; min-width:250px; height:380px}
-.tree{position:absolute; right:0; bottom:0; height:380px; filter:drop-shadow(0 16px 22px rgba(0,0,0,.35))}
+.scene{position:relative; flex:0 1 400px; min-width:250px; height:392px}
+.scene-ground{position:absolute; left:-110px; right:-130px; bottom:-52px; height:118px; z-index:0;
+  background:radial-gradient(62% 108% at 56% 0%, #ffffff 0%, #e9f4fd 48%, rgba(214,233,249,.55) 68%, rgba(210,230,248,0) 82%);
+  border-radius:50%; filter:blur(.4px)}
+.tree{position:absolute; right:6px; bottom:-8px; height:392px; z-index:1; filter:drop-shadow(0 14px 18px rgba(0,0,0,.30))}
 .tree .star{fill:#ffd43b; stroke:#e69500; stroke-width:2; transform-origin:150px 38px; animation:starpulse 2.2s ease-in-out infinite}
 @keyframes starpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14) rotate(6deg)}}
 .tree .garland path{stroke:#ffe08a; stroke-width:3; stroke-linecap:round; opacity:.9}
@@ -67,7 +70,7 @@ body.light .hero h1{text-shadow:0 2px 0 rgba(245,185,33,.6)}
 .tree .bulbs circle:nth-child(4n+2){fill:#ff6b6b; animation-delay:.3s}
 .tree .bulbs circle:nth-child(4n+3){fill:#74c0fc; animation-delay:.6s}
 .tree .bulbs circle:nth-child(4n+4){fill:#ffa8c5; animation-delay:.9s}
-.nero-wrap{position:absolute; left:-6px; bottom:6px; width:172px; background:none; border:0; cursor:pointer; padding:0}
+.nero-wrap{position:absolute; left:-4px; bottom:14px; width:172px; z-index:2; background:none; border:0; cursor:pointer; padding:0}
 .nero-wrap img{width:100%; display:block; filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
 .bubble{position:absolute; left:56%; top:-16px; white-space:nowrap; background:#fff; color:#a61e2e; font-weight:700;
   font-size:13px; padding:5px 11px; border-radius:12px; box-shadow:0 6px 16px rgba(0,0,0,.25);
@@ -116,9 +119,16 @@ body.light .hero h1{text-shadow:0 2px 0 rgba(245,185,33,.6)}
 .kv-grid{display:grid; grid-template-columns:1fr 1fr; gap:7px 14px; margin-top:13px; font-size:13px}
 .kv-grid div{display:flex; justify-content:space-between; gap:8px; border-top:1px dashed var(--line); padding-top:6px}
 .kv-grid span{color:var(--muted);white-space:nowrap;flex:none} .kv-grid b{font-weight:700; text-align:right}
-.spark{margin-top:12px; background:#f7fbf7; border:1px solid var(--line); border-radius:12px; padding:8px 10px 4px}
-.spark-title{font-size:11.5px; color:var(--muted); margin-bottom:2px}
-.spark svg{width:100%; height:44px; display:block}
+.lat-title{font-size:11.5px; color:var(--muted); margin:13px 0 7px}
+.lat-grid{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+.lat-panel{background:#f7fbf7; border:1px solid var(--line); border-top:3px solid var(--lat);
+  border-radius:12px; padding:7px 10px 5px}
+.lat-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2px}
+.lat-name{font-size:12px; font-weight:700; color:var(--lat)}
+.lat-val{font-size:12.5px; font-weight:800; color:var(--card-text)}
+.lat-val i{font-style:normal; font-weight:500; color:var(--muted); font-size:11.5px}
+.lat-panel svg{width:100%; height:40px; display:block}
+.lat-empty{height:40px; display:flex; align-items:center; justify-content:center; color:var(--muted)}
 .ping-row{display:flex; flex-wrap:wrap; gap:5px 12px; font-size:12px; color:var(--muted); margin-top:8px}
 .ping-row b{color:var(--card-text)}
 .empty{text-align:center; padding:56px 0; color:var(--ink-dim); font-size:16px}
@@ -165,9 +175,10 @@ body.light .footer a{color:var(--red-dark)}
 @media (max-width:860px){
   .hero{padding-top:42px}
   .hero-inner{flex-direction:column; align-items:flex-start}
-  .scene{flex:none; width:100%; height:262px}
+  .scene{flex:none; width:100%; height:282px}
+  .hero-text{padding-bottom:6px}
   .hero-badge{font-size:11.5px; padding:5px 10px}
-  .tree{height:262px; right:2%}
+  .tree{height:282px; right:2%}
   .nero-wrap{width:124px; left:2%}
   .cards{grid-template-columns:1fr}
   .detail-card{padding:20px 16px}
