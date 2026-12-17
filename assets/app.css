@@ -188,7 +188,7 @@ body.light .tree{filter:drop-shadow(0 14px 18px rgba(45,78,60,.18))}
 }
 .nero-wrap:hover{transform:translateY(-4px) scale(1.03)}
 .nero-wrap:active{transform:scale(.97)}
-.nero-wrap img{width:100%; display:block; position:relative; z-index:1; filter:drop-shadow(0 8px 14px rgba(0,0,0,.26))}
+.nero-wrap img{width:100%; display:block; position:relative; z-index:1}
 .nero-wrap::after{
   content:""; position:absolute; left:14%; right:14%; bottom:0; height:18px; z-index:0;
   background:radial-gradient(50% 50% at 50% 50%, rgba(16,42,36,.42), rgba(16,42,36,0) 74%);
