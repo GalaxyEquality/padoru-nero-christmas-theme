@@ -263,18 +263,18 @@ body.light .toolbar select option{background:#ffffff; color:#1f3028}
   border-radius:20px; padding:20px 20px 18px;
   box-shadow:var(--shadow); cursor:pointer; overflow:hidden;
   border:1px solid var(--line); backdrop-filter:blur(16px);
-  transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  transition:box-shadow .2s ease, border-color .2s ease;
 }
 .card::before{
   content:""; position:absolute; inset:0 0 auto 0; height:3.5px;
   background:linear-gradient(90deg, var(--red) 0%, var(--gold) 33%, var(--green) 66%, var(--red) 100%);
-  opacity:.9;
+  opacity:.85; transition:opacity .2s ease;
 }
 .card:hover{
-  transform:translateY(-4px);
   box-shadow:var(--shadow-hover);
   border-color:var(--line-strong);
 }
+.card:hover::before{opacity:1}
 .card:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
 .card.offline{filter:saturate(.45); opacity:.78}
 
@@ -325,7 +325,7 @@ body.light .toolbar select option{background:#ffffff; color:#1f3028}
 
 /* Three-Net Latency / Loss Box */
 .net-box{
-  margin-top:14px; border:1px solid var(--line); border-radius:14px;
+  position:relative; margin-top:14px; border:1px solid var(--line); border-radius:14px;
   background:var(--surface-inset); padding:10px 12px 11px;
 }
 .net-head{display:flex; justify-content:space-between; align-items:baseline; font-size:11px; color:var(--muted); margin-bottom:7px; font-weight:600}
@@ -342,9 +342,19 @@ body.light .toolbar select option{background:#ffffff; color:#1f3028}
 body.light .net-timeout{color:#d92b3a}
 .net-strips{display:grid; grid-template-columns:1fr 1fr; gap:12px}
 .blk-strip{display:flex; gap:2px; align-items:center}
-.blk{flex:1; height:7px; border-radius:2px; min-width:0; transition:transform .12s ease}
-.blk:hover{transform:scaleY(1.45)}
+.blk{flex:1; height:7px; border-radius:2px; min-width:0; transition:filter .12s ease, box-shadow .12s ease}
+.blk[data-tip]:hover{filter:brightness(1.24); box-shadow:0 0 0 1px rgba(255,255,255,.65)}
+body.light .blk[data-tip]:hover{filter:brightness(1.12); box-shadow:0 0 0 1px rgba(20,48,36,.45)}
 .blk-empty{background:var(--blk-empty-bg); border:1px dashed var(--blk-empty-line); height:5px}
+.net-tip{
+  position:absolute; left:0; top:0; z-index:6; pointer-events:none;
+  background:var(--surface-strong); color:var(--card-text);
+  border:1px solid var(--line-strong); border-radius:8px;
+  padding:4px 8px; font-size:11px; font-weight:700; white-space:nowrap;
+  box-shadow:0 6px 16px rgba(0,0,0,.32);
+  opacity:0; transition:opacity .1s ease;
+}
+.net-tip.show{opacity:1}
 
 .ping-row{display:flex; flex-wrap:wrap; gap:6px 12px; font-size:12px; color:var(--muted); margin-top:12px; padding-top:10px; border-top:1px dashed var(--line)}
 .ping-row b{color:var(--card-text)}

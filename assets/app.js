@@ -370,7 +370,7 @@ function blockStrip(points, key, kind, timeout) {
     const when = p.ts || p.timestamp;
     const title = (when ? new Date(when).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " · " : "") +
       (kind === "loss" ? v + "%" : Math.round(v) + "ms");
-    return '<span class="blk" title="' + title + '" style="background:' + color + '"></span>';
+    return '<span class="blk" data-tip="' + title + '" style="background:' + color + '"></span>';
   }).join("") + "</div>";
 }
 function sparkline(s) {
@@ -395,7 +395,7 @@ function sparkline(s) {
       blockStrip(pingPts, k, "ping", timeout) + blockStrip(lossPts, k, "loss", timeout) +
       "</div></div>";
   }).join("");
-  return '<div class="net-box"><div class="net-head"><span>' + t("threeNet") + '</span>' +
+  return '<div class="net-box"><div class="net-tip" aria-hidden="true"></div><div class="net-head"><span>' + t("threeNet") + '</span>' +
     '<span class="net-cols"><i>' + t("pingShort") + "</i><i>" + t("lossShort") + "</i></span></div>" + rows + "</div>";
 }
 function pingRow(s) {
@@ -471,6 +471,30 @@ function renderHome() {
     groups.map(g => '<option value="' + esc(g) + '">' + esc(g) + "</option>").join("");
   sel.value = groups.includes(cur) ? cur : "";
 }
+$("#cards").addEventListener("mouseover", e => {
+  const blk = e.target.closest(".blk[data-tip]");
+  if (!blk) return;
+  const box = blk.closest(".net-box");
+  const tip = box && box.querySelector(".net-tip");
+  if (!tip) return;
+  tip.textContent = blk.dataset.tip;
+  const br = box.getBoundingClientRect(), r = blk.getBoundingClientRect();
+  const x = r.left - br.left + r.width / 2 - tip.offsetWidth / 2;
+  const left = Math.max(6, Math.min(br.width - tip.offsetWidth - 6, x));
+  const top = Math.max(4, r.top - br.top - tip.offsetHeight - 6);
+  tip.style.left = left + "px";
+  tip.style.top = top + "px";
+  tip.classList.add("show");
+});
+$("#cards").addEventListener("mouseout", e => {
+  const blk = e.target.closest(".blk[data-tip]");
+  if (!blk) return;
+  const next = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".blk[data-tip]");
+  if (next && next.closest(".net-box") === blk.closest(".net-box")) return;
+  const box = blk.closest(".net-box");
+  const tip = box && box.querySelector(".net-tip");
+  if (tip) tip.classList.remove("show");
+});
 
 /* ---------- rendering: detail ---------- */
 const RANGES = [[0.167, "实时"], [1, "1小时"], [6, "6小时"], [24, "1天"], [168, "7天"]];
