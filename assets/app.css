@@ -122,16 +122,22 @@ body.light .hero h1{text-shadow:0 2px 0 rgba(245,185,33,.6)}
 .kv-grid{display:grid; grid-template-columns:1fr 1fr; gap:7px 14px; margin-top:13px; font-size:13px}
 .kv-grid div{display:flex; justify-content:space-between; gap:8px; border-top:1px dashed var(--line); padding-top:6px}
 .kv-grid span{color:var(--muted);white-space:nowrap;flex:none} .kv-grid b{font-weight:700; text-align:right}
-.lat-title{font-size:11.5px; color:var(--muted); margin:13px 0 7px}
-.lat-grid{display:grid; grid-template-columns:1fr 1fr; gap:9px}
-.lat-panel{background:#f7fbf7; border:1px solid var(--line); border-top:3px solid var(--lat);
-  border-radius:12px; padding:7px 10px 5px}
-.lat-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2px}
-.lat-name{font-size:12px; font-weight:700; color:var(--lat)}
-.lat-val{font-size:12.5px; font-weight:800; color:var(--card-text)}
-.lat-val i{font-style:normal; font-weight:500; color:var(--muted); font-size:11.5px}
-.lat-panel svg{width:100%; height:40px; display:block}
-.lat-empty{height:40px; display:flex; align-items:center; justify-content:center; color:var(--muted)}
+.net-box{margin-top:13px; border:1px solid var(--line); border-radius:14px; background:#fbfdfb; padding:9px 12px 11px}
+.net-head{display:flex; justify-content:space-between; align-items:baseline; font-size:11.5px; color:var(--muted); margin-bottom:7px}
+.net-head>span:first-child{white-space:nowrap}
+.net-cols{display:grid; grid-template-columns:1fr 1fr; gap:14px; flex:1; margin-left:20px}
+.net-cols i{font-style:normal; text-align:center}
+.net-row{padding:5px 0 6px}
+.net-row + .net-row{border-top:1px dashed var(--line)}
+.net-line{display:grid; grid-template-columns:1fr auto 1fr; align-items:baseline; font-size:12.5px; margin-bottom:5px}
+.net-name{color:var(--muted); font-weight:600}
+.net-line b{font-weight:800}
+.net-line b:last-child{text-align:right}
+.net-timeout{color:#e03131}
+.net-strips{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.blk-strip{display:flex; gap:2px}
+.blk{flex:1; height:8px; border-radius:2px; min-width:0}
+.blk-empty{background:#f6d9de; border:1px dashed #e8a7b4; height:6px}
 .ping-row{display:flex; flex-wrap:wrap; gap:5px 12px; font-size:12px; color:var(--muted); margin-top:8px}
 .ping-row b{color:var(--card-text)}
 .empty{text-align:center; padding:56px 0; color:var(--ink-dim); font-size:16px}
@@ -157,6 +163,26 @@ body.light .hero h1{text-shadow:0 2px 0 rgba(245,185,33,.6)}
 .legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin-top:7px}
 .legend i{display:inline-block; width:14px; height:4px; border-radius:2px; margin-right:6px; vertical-align:middle}
 
+.detail-top{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:16px}
+.detail-top .back-btn{margin-bottom:0}
+.detail-title{display:flex; align-items:center; gap:11px; flex:1; min-width:200px}
+.detail-title h2{margin:0; font-size:24px; color:var(--ink)}
+.range-seg{display:flex; border:1px solid rgba(255,255,255,.35); border-radius:999px; overflow:hidden; background:rgba(255,255,255,.10)}
+body.light .range-seg{border-color:var(--line); background:#fff}
+.range-seg .range-btn{border:0; background:transparent; color:var(--ink); border-radius:0; padding:7px 16px; cursor:pointer; font-size:13px}
+body.light .range-seg .range-btn{color:var(--card-text)}
+.range-seg .range-btn.active{background:var(--red); color:#fff; font-weight:700}
+.info-panels{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px}
+.info-panel{background:var(--card); color:var(--card-text); border-radius:18px; box-shadow:var(--shadow); padding:18px 20px}
+.info-panel h3{margin:0 0 12px; font-size:15px}
+.kv-grid{display:grid; grid-template-columns:1fr 1fr; gap:9px 18px}
+.kv-grid .info{background:none; border:0; padding:0; display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+.kv-grid .info span{display:inline; margin:0; white-space:nowrap}
+.kv-grid .info b{font-size:13px; text-align:right; font-family:ui-monospace,Menlo,Consolas,monospace}
+.chart-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px 22px}
+.chart-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.chart-head .legend{margin-top:0}
+@media (max-width:860px){.info-panels,.chart-grid{grid-template-columns:1fr}.net-cols{max-width:100%}}
 .footer{position:relative; z-index:2; max-width:1240px; margin:0 auto; padding:8px 20px 42px;
   display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; color:var(--ink-dim); font-size:13px}
 .footer a{color:var(--gold-soft); text-decoration:none}
