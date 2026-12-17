@@ -9,66 +9,180 @@
      同域部署（主题商店 / 自定义主题 URL 挂载）无需填写，保持注释即可。 -->
 <!-- <meta name="apiBase" content="https://your-worker-domain"> -->
 <link rel="icon" href="assets/nero-front.webp">
-<link rel="stylesheet" href="assets/app.css?v=20261217d">
+<link rel="stylesheet" href="assets/app.css?v=20261217e">
 </head>
 <body>
+<div class="sky-glow" aria-hidden="true"></div>
 <canvas id="snow" aria-hidden="true"></canvas>
 <div class="lights" id="lights" aria-hidden="true"></div>
 
 <header class="hero">
   <div class="hero-inner">
     <div class="hero-text">
-      <div class="hero-badge">🎄 Padoru Nero · Christmas Theme <span id="demoBadge" class="demo-badge" hidden>DEMO 预览数据</span></div>
+      <div class="hero-badge">
+        <span class="badge-icon" aria-hidden="true">🎄</span>
+        <span>Padoru Nero · Christmas Theme</span>
+        <span id="demoBadge" class="demo-badge" hidden>DEMO</span>
+      </div>
       <h1 id="siteTitle">Server Monitor</h1>
       <p class="hero-sub" id="siteSub">圣诞快乐，padoru padoru！尼禄陪你一起看服务器。</p>
       <div class="stats" id="stats"></div>
       <div class="hero-actions">
         <button class="chip-btn" id="snowToggle" type="button">❄ 雪花：开</button>
-        <button class="chip-btn" id="themeToggle" type="button">🌙 深色</button>
-        <a class="chip-btn" href="/admin#/admin" id="adminLink">⚙ 管理后台</a>
+        <button class="chip-btn" id="themeToggle" type="button">☀ 浅色</button>
+        <a class="chip-btn chip-admin" href="/admin#/admin" id="adminLink">⚙ 管理后台</a>
       </div>
     </div>
+
     <div class="scene" aria-hidden="true">
+      <div class="tree-aura"></div>
       <div class="scene-ground"></div>
-      <svg class="tree" viewBox="0 0 300 360" role="img" aria-label="圣诞树">
+      <svg class="tree" viewBox="0 0 320 370" role="img" aria-label="圣诞树">
         <defs>
-          <linearGradient id="pine" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#2e9e63"/><stop offset="1" stop-color="#14532d"/>
+          <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe57f" stop-opacity=".85"/>
+            <stop offset="55%" stop-color="#ffca28" stop-opacity=".22"/>
+            <stop offset="100%" stop-color="#ffca28" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="starFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff4b8"/>
+            <stop offset="45%" stop-color="#ffd43b"/>
+            <stop offset="100%" stop-color="#e89a0c"/>
           </linearGradient>
+          <linearGradient id="pineTop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3bb273"/>
+            <stop offset="100%" stop-color="#17613a"/>
+          </linearGradient>
+          <linearGradient id="pineMid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2c985e"/>
+            <stop offset="100%" stop-color="#12502f"/>
+          </linearGradient>
+          <linearGradient id="pineBot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#248450"/>
+            <stop offset="100%" stop-color="#0d3d24"/>
+          </linearGradient>
+          <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#5a311a"/>
+            <stop offset="45%" stop-color="#8b5230"/>
+            <stop offset="100%" stop-color="#4e2915"/>
+          </linearGradient>
+          <linearGradient id="snowCap" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
+            <stop offset="100%" stop-color="#d6ecff" stop-opacity=".75"/>
+          </linearGradient>
+          <linearGradient id="snowHill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity=".96"/>
+            <stop offset="70%" stop-color="#e3f0fb" stop-opacity=".86"/>
+            <stop offset="100%" stop-color="#c6ddf2" stop-opacity=".42"/>
+          </linearGradient>
+          <linearGradient id="garlandGold" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f7c948"/>
+            <stop offset="50%" stop-color="#fff0b3"/>
+            <stop offset="100%" stop-color="#e8a317"/>
+          </linearGradient>
+          <radialGradient id="orbRed" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#ff8a8a"/>
+            <stop offset="45%" stop-color="#e03131"/>
+            <stop offset="100%" stop-color="#8f1414"/>
+          </radialGradient>
+          <radialGradient id="orbGold" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#fff3b0"/>
+            <stop offset="45%" stop-color="#f5b921"/>
+            <stop offset="100%" stop-color="#a86d00"/>
+          </radialGradient>
+          <radialGradient id="orbBlue" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#bde0ff"/>
+            <stop offset="45%" stop-color="#339af0"/>
+            <stop offset="100%" stop-color="#185a9d"/>
+          </radialGradient>
+          <radialGradient id="orbPink" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#ffd1e3"/>
+            <stop offset="45%" stop-color="#f06595"/>
+            <stop offset="100%" stop-color="#a61e4d"/>
+          </radialGradient>
+          <radialGradient id="orbMint" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#c3fae8"/>
+            <stop offset="45%" stop-color="#20c997"/>
+            <stop offset="100%" stop-color="#0b7255"/>
+          </radialGradient>
         </defs>
-        <polygon class="star" points="150,6 158,30 183,30 163,45 171,70 150,54 129,70 137,45 117,30 142,30"/>
-        <path d="M150 44 L196 128 Q150 112 104 128 Z" fill="url(#pine)"/>
-        <path d="M150 96 L222 196 Q150 176 78 196 Z" fill="url(#pine)"/>
-        <path d="M150 152 L248 272 Q150 248 52 272 Z" fill="url(#pine)"/>
-        <path d="M104 128 Q150 112 196 128 Q150 122 104 128" fill="#eaf6ff" opacity=".85"/>
-        <path d="M78 196 Q150 176 222 196 Q150 188 78 196" fill="#eaf6ff" opacity=".8"/>
-        <path d="M52 272 Q150 248 248 272 Q150 262 52 272" fill="#eaf6ff" opacity=".75"/>
-        <ellipse cx="150" cy="340" rx="118" ry="13" fill="rgba(90,130,170,.28)"/><ellipse cx="150" cy="336" rx="146" ry="20" fill="#f4faff"/><ellipse cx="104" cy="330" rx="72" ry="13" fill="#ffffff"/><rect x="138" y="266" width="24" height="66" rx="4" fill="#7c4a2d"/>
-        <g class="garland">
-          <path d="M116 116 Q150 134 184 116" fill="none"/>
-          <path d="M92 182 Q150 206 208 182" fill="none"/>
-          <path d="M68 254 Q150 282 232 254" fill="none"/>
+
+        <!-- Snow mound base -->
+        <ellipse cx="160" cy="346" rx="146" ry="20" fill="url(#snowHill)"/>
+        <ellipse cx="110" cy="340" rx="74" ry="12" fill="#ffffff" opacity=".82"/>
+        <ellipse cx="160" cy="340" rx="92" ry="9" fill="rgba(22,60,55,.22)"/>
+
+        <!-- Trunk -->
+        <rect x="146" y="272" width="28" height="68" rx="5" fill="url(#trunkGrad)"/>
+
+        <!-- Bottom bough tier -->
+        <path d="M160 156 L266 280 Q228 267 202 276 Q178 264 160 272 Q142 264 118 276 Q92 267 54 280 Z" fill="url(#pineBot)"/>
+        <path d="M54 280 Q92 267 118 276 Q142 264 160 272 Q178 264 202 276 Q228 267 266 280 Q218 275 160 279 Q102 275 54 280 Z" fill="url(#snowCap)" opacity=".72"/>
+
+        <!-- Middle bough tier -->
+        <path d="M160 100 L238 206 Q208 195 186 203 Q170 193 160 199 Q150 193 134 203 Q112 195 82 206 Z" fill="url(#pineMid)"/>
+        <path d="M82 206 Q112 195 134 203 Q150 193 160 199 Q170 193 186 203 Q208 195 238 206 Q198 201 160 205 Q122 201 82 206 Z" fill="url(#snowCap)" opacity=".8"/>
+
+        <!-- Top bough tier -->
+        <path d="M160 48 L210 134 Q186 124 160 130 Q134 124 110 134 Z" fill="url(#pineTop)"/>
+        <path d="M110 134 Q134 124 160 130 Q186 124 210 134 Q182 130 160 134 Q138 130 110 134 Z" fill="url(#snowCap)" opacity=".88"/>
+
+        <!-- Subtle pine shading streaks -->
+        <path d="M160 56 L176 124 M160 108 L192 194 M160 164 L214 266" stroke="rgba(255,255,255,.08)" stroke-width="2" stroke-linecap="round"/>
+
+        <!-- Draped golden garlands -->
+        <g class="garland" fill="none" stroke="url(#garlandGold)" stroke-width="3.2" stroke-linecap="round">
+          <path d="M122 118 Q160 140 198 118"/>
+          <path d="M96 188 Q160 216 224 188"/>
+          <path d="M72 260 Q160 292 248 260"/>
         </g>
+
+        <!-- Fairy light bulbs -->
         <g class="bulbs">
-          <circle cx="126" cy="124" r="6"/><circle cx="150" cy="130" r="6"/><circle cx="174" cy="124" r="6"/>
-          <circle cx="104" cy="194" r="6"/><circle cx="138" cy="202" r="6"/><circle cx="172" cy="202" r="6"/><circle cx="200" cy="192" r="6"/>
-          <circle cx="84" cy="264" r="6"/><circle cx="120" cy="274" r="6"/><circle cx="156" cy="276" r="6"/><circle cx="192" cy="272" r="6"/><circle cx="220" cy="262" r="6"/>
+          <circle cx="132" cy="127" r="4.8"/><circle cx="160" cy="133" r="5"/><circle cx="188" cy="127" r="4.8"/>
+          <circle cx="108" cy="198" r="5"/><circle cx="142" cy="207" r="5.2"/><circle cx="178" cy="207" r="5.2"/><circle cx="212" cy="197" r="5"/>
+          <circle cx="88" cy="269" r="5"/><circle cx="126" cy="280" r="5.2"/><circle cx="162" cy="282" r="5.2"/><circle cx="198" cy="279" r="5.2"/><circle cx="234" cy="268" r="5"/>
         </g>
+
+        <!-- Glossy 3D Ornaments -->
         <g class="ornaments">
-          <circle cx="138" cy="92" r="7" fill="#e03131"/><circle cx="168" cy="150" r="7" fill="#fab005"/>
-          <circle cx="118" cy="162" r="7" fill="#4dabf7"/><circle cx="196" cy="226" r="8" fill="#f06595"/>
-          <circle cx="104" cy="232" r="8" fill="#9775fa"/><circle cx="152" cy="238" r="7" fill="#e03131"/>
+          <circle cx="147" cy="96" r="7.5" fill="url(#orbRed)"/>
+          <circle cx="177" cy="154" r="7.5" fill="url(#orbGold)"/>
+          <circle cx="127" cy="166" r="7.5" fill="url(#orbBlue)"/>
+          <circle cx="206" cy="232" r="8.5" fill="url(#orbPink)"/>
+          <circle cx="112" cy="238" r="8.5" fill="url(#orbMint)"/>
+          <circle cx="160" cy="244" r="8" fill="url(#orbRed)"/>
+          <circle cx="188" cy="176" r="6" fill="url(#orbGold)"/>
         </g>
+
+        <!-- Star & radiant halo -->
+        <circle cx="160" cy="40" r="36" fill="url(#starGlow)" class="star-halo"/>
+        <polygon class="star" fill="url(#starFill)" points="160,8 168,31 193,31 173,46 181,70 160,55 139,70 147,46 127,31 152,31"/>
+
+        <!-- Gift boxes with lids & ribbon bows -->
         <g class="gifts">
-          <rect x="54" y="292" width="46" height="42" rx="4" fill="#e03131"/>
-          <rect x="72" y="292" width="10" height="42" fill="#ffd43b"/><rect x="54" y="309" width="46" height="8" fill="#ffd43b"/>
-          <rect x="204" y="296" width="40" height="38" rx="4" fill="#2b8a3e"/>
-          <rect x="220" y="296" width="9" height="38" fill="#fff"/><rect x="204" y="312" width="40" height="7" fill="#fff"/>
-          <rect x="166" y="308" width="30" height="26" rx="3" fill="#4263eb"/>
-          <rect x="180" y="316" width="7" height="22" fill="#ffa8c5"/>
+          <!-- Red gift (left) -->
+          <rect x="60" y="302" width="48" height="38" rx="4" fill="#d92b3a"/>
+          <rect x="57" y="295" width="54" height="10" rx="3" fill="#eb3b49"/>
+          <rect x="79" y="295" width="10" height="45" fill="#ffd43b"/>
+          <rect x="60" y="316" width="48" height="7" fill="#ffd43b"/>
+          <path d="M84 295 C75 285 67 290 74 295 M84 295 C93 285 101 290 94 295" fill="none" stroke="#ffd43b" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- Emerald gift (right) -->
+          <rect x="214" y="305" width="42" height="35" rx="4" fill="#1f8a4c"/>
+          <rect x="211" y="299" width="48" height="9" rx="3" fill="#27a35b"/>
+          <rect x="231" y="299" width="8" height="41" fill="#fff6d6"/>
+          <rect x="214" y="318" width="42" height="6" fill="#fff6d6"/>
+          <path d="M235 299 C227 290 220 295 227 299 M235 299 C243 290 250 295 243 299" fill="none" stroke="#fff6d6" stroke-width="2.6" stroke-linecap="round"/>
+
+          <!-- Gold-blue small gift (center-right) -->
+          <rect x="176" y="316" width="32" height="25" rx="3" fill="#3b5bdb"/>
+          <rect x="174" y="311" width="36" height="7" rx="2.5" fill="#4c6ef5"/>
+          <rect x="189" y="311" width="6" height="30" fill="#ffb3c6"/>
+          <path d="M192 311 C186 304 181 308 186 311 M192 311 C198 304 203 308 198 311" fill="none" stroke="#ffb3c6" stroke-width="2.2" stroke-linecap="round"/>
         </g>
-        
       </svg>
+
       <button class="nero-wrap" id="neroBtn" type="button" title="点一下尼禄">
         <img id="neroImg" src="assets/nero-spin.gif" alt="Padoru 尼禄转圈">
         <span class="bubble" id="neroBubble">Padoru Padoru!</span>
@@ -81,7 +195,13 @@
   <div id="banner" class="banner" hidden></div>
   <section id="homeView">
     <div class="toolbar">
-      <input id="search" type="search" placeholder="🔍 搜索服务器 / 分组 / 地区…" autocomplete="off">
+      <div class="search-wrap">
+        <svg class="search-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <input id="search" type="search" placeholder="搜索服务器 / 分组 / 地区 / 标签…" autocomplete="off">
+      </div>
       <select id="groupFilter" aria-label="分组筛选"><option value="">全部分组</option></select>
       <select id="sortSel" aria-label="排序">
         <option value="default">默认排序</option>
@@ -90,7 +210,7 @@
         <option value="mem">内存 高→低</option>
         <option value="expire">到期时间</option>
       </select>
-      <button class="chip-btn" id="layoutToggle" type="button">▦ 网格</button>
+      <button class="chip-btn layout-btn" id="layoutToggle" type="button">☰ 列表</button>
     </div>
     <div id="cards" class="cards"></div>
     <div id="empty" class="empty" hidden>🎁 这里空空的，没有符合条件的服务器。</div>
@@ -113,6 +233,6 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=20261217d"></script>
+<script src="assets/app.js?v=20261217e"></script>
 </body>
 </html>
