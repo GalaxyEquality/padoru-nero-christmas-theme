@@ -517,4 +517,10 @@ body.light .overlay-btn.ghost{color:var(--red-dark); border-color:var(--red)}
 @media (prefers-reduced-motion:reduce){
   .lights .bulb-node,.tree .star,.tree .star-halo,.tree .bulbs circle,.status .bulb{animation:none}
   html{scroll-behavior:auto}
+  /* explicit snow-on overrides reduced motion for decorative animations too */
+  body.motion-on .lights .bulb-node{animation:sway 3.8s ease-in-out infinite alternate, twinkle 1.8s ease-in-out infinite alternate}
+  body.motion-on .tree .star,body.motion-on .tree .star-halo{animation:starpulse 2.4s ease-in-out infinite}
+  body.motion-on .tree .bulbs circle{animation:twinkle 1.4s ease-in-out infinite alternate}
+  body.motion-on .status .bulb{animation:twinkle 1.5s infinite alternate}
+  body.motion-on .status.off .bulb{animation:none}
 }

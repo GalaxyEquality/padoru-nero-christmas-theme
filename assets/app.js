@@ -147,6 +147,7 @@ function showBanner(text, btnText, onClick) {
 const snowCanvas = $("#snow"), snowCtx = snowCanvas.getContext("2d");
 let flakes = [], snowRunning = false;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionConsent = !reducedMotion || localStorage.getItem("nero_snow") === "1"; // explicit snow-on = motion consent
 
 /* Pre-rendered crystal snowflake sprites (6 designs x dark/light) */
 function makeFlakeSprite(color, variant) {
@@ -243,6 +244,7 @@ function snowLoop(ts) {
 }
 function applySnow() {
   const on = state.snow; // explicit toggle overrides prefers-reduced-motion
+  document.body.classList.toggle("motion-on", on);
   $("#snowToggle").textContent = state.snow ? t("snowOn") : t("snowOff");
   snowCanvas.style.display = on ? "" : "none";
   if (on && !snowRunning) { snowRunning = true; sizeSnow(); requestAnimationFrame(snowLoop); }
@@ -274,7 +276,7 @@ addEventListener("resize", () => { if (snowRunning) sizeSnow(); makeLights(); dr
 makeLights();
 
 /* ---------- nero easter egg ---------- */
-let neroSpinning = !reducedMotion;
+let neroSpinning = motionConsent;
 function applyNero() {
   $("#neroImg").src = neroSpinning ? "assets/nero-spin.gif" : "assets/nero-front.webp";
 }
@@ -288,7 +290,7 @@ $("#neroBtn").addEventListener("click", () => {
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => b.classList.remove("show"), 2200);
 });
-if (reducedMotion) applyNero();
+if (!motionConsent) applyNero();
 
 /* ---------- theme / layout toggles ---------- */
 function applyColorMode(mode) {
@@ -304,6 +306,7 @@ $("#themeToggle").addEventListener("click", () =>
 $("#snowToggle").addEventListener("click", () => {
   state.snow = !state.snow;
   localStorage.setItem("nero_snow", state.snow ? "1" : "0");
+  if (state.snow && !neroSpinning) { neroSpinning = true; applyNero(); }
   applySnow();
 });
 $("#layoutToggle").addEventListener("click", () => {
