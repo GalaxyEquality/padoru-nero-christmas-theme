@@ -21,7 +21,7 @@ const state = {
   wsList: [], wsPaused: false, reconnects: 0, renderTimer: null,
   search: "", group: "", sort: "default",
   layout: localStorage.getItem("nero_layout") || "grid",
-  snow: localStorage.getItem("nero_snow") !== "0",
+  snow: (() => { const p = localStorage.getItem("nero_snow"); return p === null ? !matchMedia("(prefers-reduced-motion: reduce)").matches : p === "1"; })(),
   lang: "zh",
 };
 const I18N = {
@@ -242,7 +242,7 @@ function snowLoop(ts) {
   requestAnimationFrame(snowLoop);
 }
 function applySnow() {
-  const on = state.snow && !reducedMotion;
+  const on = state.snow; // explicit toggle overrides prefers-reduced-motion
   $("#snowToggle").textContent = state.snow ? t("snowOn") : t("snowOff");
   snowCanvas.style.display = on ? "" : "none";
   if (on && !snowRunning) { snowRunning = true; sizeSnow(); requestAnimationFrame(snowLoop); }
